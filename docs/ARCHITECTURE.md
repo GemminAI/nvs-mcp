@@ -32,3 +32,5 @@
 
 - Runtime **owns**: discovery, registry, lifecycle, ABI dispatch, MCP exposure
 - Runtime **delegates**: HEXT generation, HEKB persistence, Kernel geometry
+
+For the public docs positioning (Kernel optional, community/commercial adapters), see [Architecture guide](guide/architecture.md).

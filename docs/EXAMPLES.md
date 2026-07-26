@@ -23,6 +23,19 @@ async def main():
 asyncio.run(main())
 ```
 
+## 5-minute scripts
+
+See the [Examples guide](guide/examples.md) and repository
+[`examples/`](https://github.com/GemminAI/nvs-mcp/tree/main/examples):
+
+```bash
+python examples/hello_runtime.py
+python examples/discover_ports.py
+python examples/build_pipeline.py
+python examples/governance.py
+python examples/plugin_example.py
+```
+
 ## MCP Tool Payloads
 
 ### discover_ports
@@ -60,4 +73,5 @@ Response:
 }
 ```
 
-Runnable script: [`examples/invoke_mock_port.py`](../examples/invoke_mock_port.py)
+Runnable script:
+[`examples/invoke_mock_port.py`](https://github.com/GemminAI/nvs-mcp/blob/main/examples/invoke_mock_port.py)

@@ -1,0 +1,65 @@
+site_name: NVS-MCP
+site_description: Reference runtime for layer-oriented AI systems (L-Port / L-ABI / DLNP)
+site_url: https://gemminai.github.io/nvs-mcp/
+repo_url: https://github.com/GemminAI/nvs-mcp
+repo_name: GemminAI/nvs-mcp
+edit_uri: edit/cursor/nvs-mcp-phase2-dlnp-runtime/docs/
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.sections
+    - navigation.expand
+    - content.code.copy
+    - toc.follow
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - tables
+  - toc:
+      permalink: true
+
+nav:
+  - Home: index.md
+  - Tutorial: tutorial.md
+  - Examples: guide/examples.md
+  - Architecture: guide/architecture.md
+  - RFC Index: rfc.md
+  - FAQ: faq.md
+  - Reference:
+      - L-Port: L-PORT.md
+      - L-ABI: L-ABI.md
+      - Sequence: SEQUENCE.md
+      - Class Diagram: CLASS_DIAGRAM.md
+      - Architecture (notes): ARCHITECTURE.md
+  - Phase 2:
+      - Runtime Architecture: phase2/RUNTIME_ARCHITECTURE.md
+      - Capability Graph: phase2/CAPABILITY_GRAPH.md
+      - Planner Sequence: phase2/PLANNER_SEQUENCE.md
+      - Event Flow: phase2/EVENT_FLOW.md
+      - CBAC: phase2/CBAC_INTEGRATION.md
+      - Governance: phase2/GOVERNANCE.md
+      - RFC Compliance: phase2/RFC_COMPLIANCE.md
+      - Phase 3 TODO: phase2/TODO_PHASE3.md
+
+plugins:
+  - search

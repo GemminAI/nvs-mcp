@@ -32,6 +32,54 @@ Repository: [github.com/GemminAI/nvs-mcp](https://github.com/GemminAI/nvs-mcp)
 
 ---
 
+## Where NVS-MCP sits
+
+```
+Application
+        │
+        ▼
+     NVS-MCP                 ← this repository (usable alone)
+        │
+        ├── HEXT Adapter     object standard
+        ├── HEKB Adapter     immutable store
+        └── Kernel Adapter   geometry / safety (optional)
+                │
+        Community adapters · Commercial SensOS stack
+```
+
+You do **not** need a live Kernel to try the runtime.
+Examples and tests run offline with mock providers; Kernel/HEKB deepen the
+stack when available.
+
+Docs (Architecture / Tutorial / Examples / FAQ / RFC):
+[`docs/index.md`](docs/index.md) · MkDocs site builds via `.github/workflows/docs.yml`
+(enable GitHub Pages → **GitHub Actions** source once).
+
+---
+
+## 5-minute examples
+
+```bash
+pip install -e .
+python examples/hello_runtime.py
+python examples/discover_ports.py
+python examples/build_pipeline.py
+python examples/governance.py
+python examples/plugin_example.py
+```
+
+| Script | Learns |
+| --- | --- |
+| `hello_runtime.py` | Boot + READY ports |
+| `discover_ports.py` | Discover / inspect / graph |
+| `build_pipeline.py` | Plan → bind → observe → unbind |
+| `governance.py` | CBAC audit + cancel |
+| `plugin_example.py` | Hot-load / unload |
+
+Guide: [`examples/README.md`](examples/README.md)
+
+---
+
 ## Design Philosophy
 
 Traditional operating systems expose POSIX system calls.
@@ -188,7 +236,7 @@ nvs-mcp/
 │   └── http/           # SSE streaming helpers
 ├── schemas/            # L-Port JSON schema
 ├── tests/              # Deterministic unit tests
-├── examples/           # Minimal invoke example
+├── examples/           # 5-minute offline demos
 ├── docs/               # Architecture notes and Phase 2 design docs
 ├── .github/workflows/  # CI (tests, ruff, coverage)
 ├── Dockerfile
