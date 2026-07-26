@@ -1,4 +1,4 @@
-"""MCP tool handlers for RFC-NVS-0200 / 0201 / 0202."""
+"""MCP tool handlers for RFC-NVS-0200 / 0201 / 0202 / 0203."""
 
 from __future__ import annotations
 
@@ -63,6 +63,55 @@ async def cancel_pipeline(runtime: SensOSRuntime, arguments: dict[str, Any]) -> 
     return runtime.cancel_pipeline(arguments)
 
 
+async def discover_remote_ports(
+    runtime: SensOSRuntime, _arguments: dict[str, Any]
+) -> dict[str, Any]:
+    return runtime.discover_remote_ports()
+
+
+async def register_remote(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
+    return runtime.register_remote(arguments)
+
+
+async def list_remote(runtime: SensOSRuntime, _arguments: dict[str, Any]) -> dict[str, Any]:
+    return runtime.list_remote()
+
+
+async def heartbeat_remote(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
+    return runtime.heartbeat_remote(arguments)
+
+
+async def invoke_remote(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
+    port_id = arguments.get("port_id")
+    payload = arguments.get("payload")
+    if not port_id:
+        raise ValueError("port_id is required")
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be an object")
+    return await runtime.invoke_remote(
+        str(port_id), payload, budget=arguments.get("budget")
+    )
+
+
+async def save_checkpoint(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
+    return runtime.save_checkpoint(arguments)
+
+
+async def restore_checkpoint(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
+    checkpoint_id = arguments.get("checkpoint_id")
+    if not checkpoint_id:
+        raise ValueError("checkpoint_id is required")
+    return runtime.restore_checkpoint(str(checkpoint_id))
+
+
+async def runtime_metrics(runtime: SensOSRuntime, _arguments: dict[str, Any]) -> dict[str, Any]:
+    return runtime.runtime_metrics()
+
+
+async def query_observability(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
+    return runtime.query_observability(arguments)
+
+
 TOOL_HANDLERS = {
     "discover_ports": discover_ports,
     "inspect_port": inspect_port,
@@ -75,6 +124,15 @@ TOOL_HANDLERS = {
     "unbind_pipeline": unbind_pipeline,
     "observe_pipeline": observe_pipeline,
     "cancel_pipeline": cancel_pipeline,
+    "discover_remote_ports": discover_remote_ports,
+    "register_remote": register_remote,
+    "list_remote": list_remote,
+    "heartbeat_remote": heartbeat_remote,
+    "invoke_remote": invoke_remote,
+    "save_checkpoint": save_checkpoint,
+    "restore_checkpoint": restore_checkpoint,
+    "runtime_metrics": runtime_metrics,
+    "query_observability": query_observability,
 }
 
 

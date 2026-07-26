@@ -5,10 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import Any
 
+from nvs_mcp.auth.signer import Signer
 from nvs_mcp.auth.tokens import (
     MAX_HOPS,
     CapabilityTokenPayload,
-    TokenSigner,
     decode_token,
     hop_signing_material,
     token_hash_for_audit,
@@ -48,7 +48,7 @@ class CBACEngine:
     def __init__(
         self,
         *,
-        signer: TokenSigner,
+        signer: Signer,
         clock: Callable[[], int],
         revocation_store: set[str] | None = None,
     ) -> None:

@@ -10,9 +10,12 @@ import base64
 import hashlib
 import hmac
 import json
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from nvs_mcp.auth.signer import Signer
 
 
 TOKEN_PREFIX = "cap_tok_v1."
@@ -94,7 +97,7 @@ def decode_token(raw_token: str) -> CapabilityTokenPayload:
 
 def issue_root_token(
     *,
-    signer: TokenSigner,
+    signer: TokenSigner | Signer,
     tenant_id: str,
     agent_id: str,
     scopes: list[str],

@@ -25,15 +25,16 @@ integrations around the same contracts.
 
 ## Is multi-node distributed execution ready?
 
-**No.** RFC-0203 foundations (`RemotePort`, `VirtualPortProxy`, transport
-interfaces) are present. A production mesh is Phase 4 work
-([issue #4](https://github.com/GemminAI/nvs-mcp/issues/4)).
+**Transport-first yes; production mesh no.** Phase 3 provides RemoteRegistry,
+`discover_remote_ports`, global planner placement, `invoke_remote`, sessions,
+and checkpoints over `DistributedTransport` (`InMemoryTransport` for tests).
+QUIC/gRPC mesh transports are Phase 4.
 
 ## Why HMAC for CBAC instead of Ed25519?
 
-The reference runtime prioritizes **deterministic tests**. HMAC is the default
-signer; Ed25519/KMS is tracked as Phase 3
-([issue #3](https://github.com/GemminAI/nvs-mcp/issues/3)).
+HMAC remains the **default for deterministic tests**. Production bootstrap can
+select `Ed25519Signer` via `config.signer=ed25519` or DI. Key rotation and
+`key_id` are supported; hardware KMS remains an external concern.
 
 ## Can I swap OpenAI for a local model?
 

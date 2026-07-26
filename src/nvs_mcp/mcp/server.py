@@ -154,6 +154,97 @@ def create_mcp_server(runtime: SensOSRuntime) -> Server:
                     "required": ["agent_capability_token", "pipeline_id"],
                 },
             ),
+            Tool(
+                name="discover_remote_ports",
+                description="Discover merged local + remote L-Ports (no duplicates).",
+                inputSchema={"type": "object", "properties": {}},
+            ),
+            Tool(
+                name="register_remote",
+                description="Register a remote runtime into the Remote Registry.",
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "runtime_id": {"type": "string"},
+                        "endpoint": {"type": "string"},
+                        "version": {"type": "string"},
+                        "transport": {"type": "string"},
+                        "capabilities": {"type": "array", "items": {"type": "string"}},
+                        "ports": {"type": "array", "items": {"type": "object"}},
+                    },
+                    "required": ["runtime_id", "endpoint"],
+                },
+            ),
+            Tool(
+                name="list_remote",
+                description="List registered remote runtimes.",
+                inputSchema={"type": "object", "properties": {}},
+            ),
+            Tool(
+                name="heartbeat_remote",
+                description="Refresh remote runtime heartbeat / metadata.",
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "runtime_id": {"type": "string"},
+                        "capabilities": {"type": "array", "items": {"type": "string"}},
+                    },
+                    "required": ["runtime_id"],
+                },
+            ),
+            Tool(
+                name="invoke_remote",
+                description="Invoke a remote L-Port via Transport abstraction.",
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "port_id": {"type": "string"},
+                        "payload": {"type": "object"},
+                        "budget": {"type": "object"},
+                    },
+                    "required": ["port_id", "payload"],
+                },
+            ),
+            Tool(
+                name="save_checkpoint",
+                description="Save a HEXT checkpoint via HEKBAdapter.",
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "session_id": {"type": "string"},
+                        "pipeline_id": {"type": "string"},
+                        "step": {"type": "integer"},
+                        "state": {"type": "object"},
+                    },
+                    "required": ["session_id"],
+                },
+            ),
+            Tool(
+                name="restore_checkpoint",
+                description="Restore a checkpoint by id.",
+                inputSchema={
+                    "type": "object",
+                    "properties": {"checkpoint_id": {"type": "string"}},
+                    "required": ["checkpoint_id"],
+                },
+            ),
+            Tool(
+                name="runtime_metrics",
+                description="Return RuntimeMetrics snapshot.",
+                inputSchema={"type": "object", "properties": {}},
+            ),
+            Tool(
+                name="query_observability",
+                description="Query RFC-0204 draft observability histories.",
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "kind": {"type": "string"},
+                        "session_id": {"type": "string"},
+                        "pipeline_id": {"type": "string"},
+                    },
+                },
+            ),
         ]
 
     @server.call_tool()

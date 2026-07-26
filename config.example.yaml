@@ -1,0 +1,10 @@
+# NVS-MCP production bootstrap example (Phase 3.11)
+runtime:
+  transport: inmemory
+  signer: hmac # hmac | ed25519
+  enable_websocket: true
+  register_defaults: true
+  plugin_dirs: []
+  # ed25519_seed_hex: "00010203...1f"  # 32-byte hex when signer=ed25519
+  # ed25519_key_id: ed25519_root_v1
+  # hekb_url: http://127.0.0.1:8100

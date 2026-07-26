@@ -21,14 +21,15 @@ Repository: [github.com/GemminAI/nvs-mcp](https://github.com/GemminAI/nvs-mcp)
 | --- | --- |
 | L-Port ABI | ✅ |
 | DLNP | ✅ |
-| Capability Graph | ✅ |
-| Planner | ✅ |
-| Event Bus (SSE) | ✅ |
+| Capability Graph (local + remote) | ✅ |
+| Planner (local / remote / hybrid) | ✅ |
+| Event Bus (SSE + WebSocket) | ✅ |
 | Governance | ✅ |
-| CBAC | ✅ |
+| CBAC (HMAC + Ed25519) | ✅ |
 | Plugin Loader | ✅ |
-| Distributed Foundation | ✅ |
-| Multi-node Runtime | 🚧 |
+| Distributed Runtime (transport-first) | ✅ |
+| Sessions / Checkpoints / Metrics | ✅ |
+| Production mesh (QUIC/gRPC) | 🚧 Phase 4 |
 
 ---
 
@@ -66,6 +67,9 @@ python examples/discover_ports.py
 python examples/build_pipeline.py
 python examples/governance.py
 python examples/plugin_example.py
+python examples/remote_runtime.py
+python examples/checkpoint.py
+python examples/websocket_events.py
 ```
 
 | Script | Learns |
@@ -75,6 +79,9 @@ python examples/plugin_example.py
 | `build_pipeline.py` | Plan → bind → observe → unbind |
 | `governance.py` | CBAC audit + cancel |
 | `plugin_example.py` | Hot-load / unload |
+| `remote_runtime.py` | Remote Registry + invoke_remote |
+| `checkpoint.py` | Session + checkpoint HEXT |
+| `websocket_events.py` | WebSocketBridge (SSE unchanged) |
 
 Guide: [`examples/README.md`](examples/README.md)
 
@@ -203,9 +210,10 @@ Application / Agent (MCP Client)
 | **Capability Graph** | DAG of ports (nodes) and compatible L-ABI edges | Implemented |
 | **Pipeline Planner** | Graph search from goal + constraints (no hardcoded routes) | Implemented |
 | **Runtime Governance** | Budget, quota, admission, cancel, audit objects | Implemented |
-| **CBAC** | Capability tokens, scopes, tenant checks, hash-only audit | Implemented (HMAC reference signer) |
-| **Event Bus** | Runtime events with SSE bridge | Implemented (SSE); WebSocket planned |
-| **Distributed Runtime Abstraction** | `RemotePort`, `VirtualPortProxy`, transport interface | Foundation only |
+| **CBAC** | Capability tokens, scopes, tenant checks, hash-only audit | Implemented (HMAC + Ed25519Signer) |
+| **Event Bus** | Runtime events with SSE + WebSocket bridges | Implemented |
+| **Distributed Runtime** | RemoteRegistry, global planner, invoke_remote, sessions, checkpoints | Implemented (transport-first; InMemoryTransport) |
+| **Metrics / Observability** | RuntimeMetrics + RFC-0204 draft query store | Implemented |
 | **Adapter Architecture** | HEXT / HEKB / Kernel / Observation boundaries | Implemented |
 | **Plugin Loader** | Hot load / unload of L-Port plugins | Implemented |
 
@@ -420,13 +428,14 @@ that architecture; it does not replace HEXT, HEKB, or NVS-Kernel.
 | | |
 | --- | --- |
 | Architecture | ✔ Stable |
-| RFC-NVS-0199 (CBAC) | ✔ Implemented (HMAC reference signer) |
+| RFC-NVS-0199 (CBAC) | ✔ HMAC + Ed25519Signer (DI) |
 | RFC-NVS-0200 (L-Port / L-ABI) | ✔ Implemented |
-| RFC-NVS-0201 (DLNP) | ✔ Implemented |
+| RFC-NVS-0201 (DLNP) | ✔ SSE + WebSocketBridge |
 | RFC-NVS-0202 (Governance) | ✔ Implemented |
-| RFC-NVS-0203 (Distributed) | ✔ Foundation only (interfaces / in-process doubles) |
-| Phase 1 + Phase 2 | ✔ Complete |
-| Production deployment | ⚠ In progress |
+| RFC-NVS-0203 (Distributed) | ✔ Remote registry / global plan / invoke_remote / sessions / checkpoints |
+| RFC-NVS-0204 (Observability draft) | ✔ Queryable histories + metrics |
+| Phase 1 + Phase 2 + Phase 3 | ✔ Complete (v0.3.0 foundation) |
+| Production mesh transports | ⚠ Phase 4 |
 | Multi-node mesh execution | 🚧 Not implemented |
 
 ### What works today
@@ -521,10 +530,11 @@ Coding style: Python 3.12+, type hints, Ruff line length 100 (see `pyproject.tom
 | --- | --- | --- |
 | **Phase 1** | L-Port Registry, discover/inspect/invoke, adapters, MCP stdio, Docker | Done |
 | **Phase 2** | DLNP, Capability Graph, CBAC, governance, plugins, event bus, distributed foundations | Done |
-| **Phase 3** | Production crypto, alternate L-ABI transports, WebSocket events, external service compose profiles, isolation hooks | Planned |
-| **Phase 4** | Multi-node SDRP mesh, L3+ checkpoint resume, attestation levels for remote ports | Future |
+| **Phase 3** | Remote Registry, global planner, invoke_remote, sessions, checkpoints, WebSocket, Ed25519, metrics, observability, config bootstrap | Done (v0.3.0 foundation) |
+| **Phase 4** | Production QUIC/gRPC mesh, isolation hooks, attestation levels, durable topology | Future |
 
 Milestones are scoped to this runtime repository. Kernel geometry and HEKB storage remain separate projects.
+See [`docs/phase3/`](docs/phase3/RUNTIME_ARCHITECTURE.md).
 
 ---
 
@@ -549,7 +559,8 @@ Licensed under the **Apache License 2.0** (see `pyproject.toml` / repository `LI
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - [`docs/L-PORT.md`](docs/L-PORT.md)
 - [`docs/L-ABI.md`](docs/L-ABI.md)
-- [`docs/phase2/`](docs/phase2/) — Phase 2 diagrams, compliance checklist, Phase 3 TODO
+- [`docs/phase2/`](docs/phase2/) — Phase 2 diagrams and compliance checklist
+- [`docs/phase3/`](docs/phase3/RUNTIME_ARCHITECTURE.md) — Distributed runtime, sessions, checkpoints, metrics
 
 ---
 

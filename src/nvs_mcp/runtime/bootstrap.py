@@ -4,11 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
+from nvs_mcp.adapters.hekb_adapter import HEKBAdapter
+from nvs_mcp.auth.signer import Signer
+from nvs_mcp.distributed.remote_registry import RemoteRegistry
+from nvs_mcp.distributed.transport import DistributedTransport
 from nvs_mcp.ports.models import PortIOContract, PortObject, PortProviderRef, PortStatus
 from nvs_mcp.providers.factory import ProviderFactory
 from nvs_mcp.registry.port_registry import PortRegistry
 from nvs_mcp.runtime.composition import SensOSRuntime, build_sensos_runtime
+from nvs_mcp.runtime.config import RuntimeConfig
 
 
 def default_ports() -> list[PortObject]:
@@ -164,15 +170,29 @@ def build_runtime(
     *,
     registry: PortRegistry | None = None,
     providers: ProviderFactory | None = None,
-    register_defaults: bool = True,
+    register_defaults: bool | None = None,
     plugin_dirs: list[Path] | None = None,
     clock: Callable[[], int] | None = None,
+    hekb: HEKBAdapter | None = None,
+    transport: DistributedTransport | None = None,
+    signer: Signer | None = None,
+    remote_registry: RemoteRegistry | None = None,
+    config: RuntimeConfig | dict[str, Any] | str | Path | None = None,
+    apply_env: bool = True,
+    signer_secret: bytes = b"nvs-mcp-reference-kms-secret",
 ) -> SensOSRuntime:
-    """Build the full SensOS Runtime (Phase 1 + Phase 2) via DI composition root."""
+    """Build the SensOS Runtime (Phase 1–3) via DI composition root."""
     return build_sensos_runtime(
         registry=registry,
         providers=providers,
         register_defaults=register_defaults,
         plugin_dirs=plugin_dirs,
         clock=clock,
+        hekb=hekb,
+        transport=transport,
+        signer=signer,
+        remote_registry=remote_registry,
+        config=config,
+        apply_env=apply_env,
+        signer_secret=signer_secret,
     )

@@ -1,7 +1,7 @@
 [project]
 name = "nvs-mcp"
-version = "1.1.0"
-description = "SensOS Reference Runtime — L-Port/L-ABI, DLNP, CBAC, Governance (RFC-NVS-0199–0203)"
+version = "1.2.0"
+description = "SensOS Reference Runtime — L-Port/L-ABI, DLNP, CBAC, Governance, Distributed (RFC-NVS-0199–0203)"
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
@@ -19,6 +19,7 @@ dependencies = [
     "mcp>=1.2.0",
     "pydantic>=2.10.0",
     "httpx>=0.28.0",
+    "cryptography>=43.0.0",
 ]
 
 [project.optional-dependencies]
@@ -54,6 +55,20 @@ pythonpath = ["src"]
 asyncio_mode = "auto"
 addopts = "-v --tb=short"
 filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.coverage.run]
+source = ["nvs_mcp"]
+omit = [
+    "*/nvs_mcp/__main__.py",
+    "*/nvs_mcp/http/*",
+    "*/nvs_mcp/providers/openai_provider.py",
+    "*/nvs_mcp/providers/claude_provider.py",
+    "*/nvs_mcp/providers/gemini_provider.py",
+]
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
 
 [tool.ruff]
 line-length = 100

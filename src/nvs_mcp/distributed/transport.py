@@ -5,7 +5,7 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class BudgetContext(BaseModel):
@@ -32,13 +32,14 @@ class DistributedTransport(ABC):
         raise NotImplementedError
 
 
-class InProcessTransport(DistributedTransport):
-    """Deterministic local transport for tests — not a network implementation."""
+class InMemoryTransport(DistributedTransport):
+    """Deterministic in-memory transport for tests — not a network implementation."""
 
-    name = "inprocess"
+    name = "inmemory"
 
     def __init__(self) -> None:
         self._handlers: dict[str, Any] = {}
+        self.call_count: int = 0
 
     def register_handler(self, endpoint: str, handler) -> None:
         self._handlers[endpoint] = handler
@@ -51,6 +52,7 @@ class InProcessTransport(DistributedTransport):
         budget: BudgetContext,
         timeout_ms: int,
     ) -> dict[str, Any]:
+        self.call_count += 1
         handler = self._handlers.get(endpoint)
         if handler is None:
             return {"status": "UNREACHABLE", "endpoint": endpoint, "timeout_ms": timeout_ms}
@@ -58,3 +60,7 @@ class InProcessTransport(DistributedTransport):
         if hasattr(result, "__await__"):
             return await result
         return result
+
+
+# Backward-compatible alias (Phase 2 name).
+InProcessTransport = InMemoryTransport

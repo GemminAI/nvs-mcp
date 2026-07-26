@@ -59,7 +59,17 @@ nav:
       - CBAC: phase2/CBAC_INTEGRATION.md
       - Governance: phase2/GOVERNANCE.md
       - RFC Compliance: phase2/RFC_COMPLIANCE.md
-      - Phase 3 TODO: phase2/TODO_PHASE3.md
+  - Phase 3:
+      - Runtime Architecture v3: phase3/RUNTIME_ARCHITECTURE.md
+      - Distributed Runtime: phase3/DISTRIBUTED_RUNTIME.md
+      - Session Lifecycle: phase3/SESSION_LIFECYCLE.md
+      - Checkpoint Flow: phase3/CHECKPOINT_FLOW.md
+      - Metrics: phase3/METRICS_ARCHITECTURE.md
+      - Observability: phase3/OBSERVABILITY.md
+      - RFC Compliance: phase3/RFC_COMPLIANCE.md
+      - Decision Log: phase3/IMPLEMENTATION_DECISIONS.md
+      - Coverage Report: phase3/TEST_REPORT.md
+      - Phase 4 TODO: phase3/TODO_PHASE4.md
 
 plugins:
   - search

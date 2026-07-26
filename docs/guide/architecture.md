@@ -55,9 +55,15 @@ Internal separation (Clean Architecture style):
 | `governance` | Budget / quota / cancel / audit |
 | `events` | Event bus + SSE |
 | `plugins` | Hot load / unload |
-| `distributed` | Remote abstractions (foundation) |
+| `distributed` | RemoteRegistry, Transport, invoke_remote |
+| `session` | RuntimeSession pause/resume/cancel |
+| `checkpoint` | HEXT checkpoints via HEKBAdapter |
+| `metrics` | RuntimeMetrics (no Prometheus) |
+| `observability` | RFC-0204 draft query store |
 | `adapters` | External system boundaries |
 | `mcp` | MCP exposure |
+
+Phase 3 details: [`docs/phase3/`](../phase3/RUNTIME_ARCHITECTURE.md).
 
 ## Design philosophy (POSIX analogy)
 

@@ -19,6 +19,9 @@ python examples/plugin_example.py
 | `governance.py` | Audit hash + cancel / partial outcome |
 | `plugin_example.py` | Hot-load / unload sample plugin |
 | `invoke_mock_port.py` | Async L-ABI invoke of `L2_Mock` |
+| `remote_runtime.py` | Remote Registry + invoke_remote |
+| `checkpoint.py` | Session pause/resume + checkpoint HEXT |
+| `websocket_events.py` | WebSocketBridge fan-out |
 
 All demos are deterministic and offline. Shared helpers are in `examples/_common.py`.
 
