@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schema.nvs.io/v1/lport.schema.json",
+  "title": "NVS L-Port Object (HEXT type: port)",
+  "type": "object",
+  "required": [
+    "type",
+    "id",
+    "layer",
+    "version",
+    "input",
+    "output",
+    "capabilities",
+    "provider",
+    "status"
+  ],
+  "properties": {
+    "type": { "const": "port" },
+    "id": { "type": "string", "minLength": 1 },
+    "layer": { "type": "string", "pattern": "^L[0-7]$" },
+    "name": { "type": "string" },
+    "version": { "type": "string" },
+    "input": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string" },
+        "schema_uri": { "type": "string" }
+      }
+    },
+    "output": {
+      "type": "object",
+      "required": ["type"],
+      "properties": {
+        "type": { "type": "string" },
+        "schema_uri": { "type": "string" }
+      }
+    },
+    "capabilities": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "provider": {
+      "type": "object",
+      "required": ["implementation"],
+      "properties": {
+        "implementation": { "type": "string" },
+        "abi_version": { "type": "string" }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": ["READY", "BUSY", "OFFLINE", "ERROR", "MAINTENANCE"]
+    }
+  },
+  "additionalProperties": true
+}

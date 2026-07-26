@@ -1,0 +1,51 @@
+services:
+  nvs-mcp:
+    build: .
+    image: nvs-mcp:1.0.0
+    container_name: nvs-mcp
+    environment:
+      HEKB_URL: ${HEKB_URL:-http://host.docker.internal:8100}
+      NVS_KERNEL_URL: ${NVS_KERNEL_URL:-http://host.docker.internal:8000}
+      OBSERVATION_RUNTIME_URL: ${OBSERVATION_RUNTIME_URL:-http://host.docker.internal:8090}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - ./src:/app/src:ro
+      - ./schemas:/app/schemas:ro
+    # Keep the MCP process alive for compose health; stdio MCP is interactive.
+    command:
+      - python
+      - -c
+      - |
+        from nvs_mcp.runtime.bootstrap import build_runtime
+        import json, time
+        rt = build_runtime()
+        print(json.dumps({"status": "READY", "discover": rt.discover_ports()}, indent=2))
+        print("NVS-MCP Runtime ready (RFC-NVS-0200). Attach via: docker compose run --rm nvs-mcp-stdio")
+        while True:
+            time.sleep(3600)
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "from nvs_mcp.runtime.bootstrap import build_runtime; assert build_runtime().discover_ports()['available_ports']",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  nvs-mcp-stdio:
+    build: .
+    image: nvs-mcp:1.0.0
+    profiles: ["stdio"]
+    environment:
+      HEKB_URL: ${HEKB_URL:-http://host.docker.internal:8100}
+      NVS_KERNEL_URL: ${NVS_KERNEL_URL:-http://host.docker.internal:8000}
+    stdin_open: true
+    tty: true
+    command: ["python", "-m", "nvs_mcp"]

@@ -1,0 +1,13 @@
+{
+  "plugin_id": "sample_l2_plugin",
+  "port_id": "L2_PluginSample",
+  "layer": "L2",
+  "version": "1.0.0",
+  "abi_version": "v1.0-universal",
+  "provider_implementation": "mock_adapter",
+  "capabilities": ["extract_semantic_features", "plugin"],
+  "input_type": "L1_ObservationObject",
+  "output_type": "L2_SemanticFeature",
+  "name": "Sample Hot-Loaded L2 Plugin",
+  "entrypoint": "create_port"
+}
