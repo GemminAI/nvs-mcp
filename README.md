@@ -1,150 +1,67 @@
 # NVS-MCP
 
-A reference runtime for layer-oriented AI systems built around
-L-Port/L-ABI, dynamic capability negotiation, and runtime orchestration.
+**Layer-Oriented Runtime for AI Systems**
 
-NVS-MCP is the reference implementation of the runtime architecture
-used by SensOS.
-
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
 [![CI](https://github.com/GemminAI/nvs-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/GemminAI/nvs-mcp/actions/workflows/ci.yml)
-[![Coverage](https://img.shields.io/badge/coverage-82%25-brightgreen.svg)](docs/phase2/TEST_REPORT.md)
-[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Coverage](https://img.shields.io/badge/coverage-86.59%25-brightgreen.svg)](docs/phase3/TEST_REPORT.md)
+[![Version](https://img.shields.io/badge/version-v0.3.0-informational.svg)](https://github.com/GemminAI/nvs-mcp/releases/tag/v0.3.0)
 
-Repository: [github.com/GemminAI/nvs-mcp](https://github.com/GemminAI/nvs-mcp)
-
----
-
-## Feature Matrix
-
-| Feature | Status |
-| --- | --- |
-| L-Port ABI | ✅ |
-| DLNP | ✅ |
-| Capability Graph (local + remote) | ✅ |
-| Planner (local / remote / hybrid) | ✅ |
-| Event Bus (SSE + WebSocket) | ✅ |
-| Governance | ✅ |
-| CBAC (HMAC + Ed25519) | ✅ |
-| Plugin Loader | ✅ |
-| Distributed Runtime (transport-first) | ✅ |
-| Sessions / Checkpoints / Metrics | ✅ |
-| Production mesh (QUIC/gRPC) | 🚧 Phase 4 |
+Repository: [github.com/GemminAI/nvs-mcp](https://github.com/GemminAI/nvs-mcp) · Release: [v0.3.0](https://github.com/GemminAI/nvs-mcp/releases/tag/v0.3.0)
 
 ---
 
-## Where NVS-MCP sits
+## What is NVS-MCP?
+
+NVS-MCP is an open-source **reference runtime** for layer-oriented AI systems. Rather than coupling applications directly to individual AI models, it introduces a stable runtime layer that enables heterogeneous providers to interoperate through a common execution architecture.
+
+It provides:
+
+- **Runtime orchestration** over discoverable L-Ports
+- **Capability negotiation** (DLNP) and a searchable Capability Graph
+- **Execution planning** and pipeline binding
+- **Governance** and capability-based access control (CBAC)
+- A **distributed runtime foundation** (transport-first remote registry and invoke)
+- **Sessions**, **checkpoints**, **metrics**, and **observability**
+
+NVS-MCP is **not** an LLM framework, agent framework, or workflow UI. It is a runtime substrate: applications and agents talk to the runtime; providers plug in behind a common port/ABI contract.
+
+---
+
+## Why?
+
+Traditional stacks often wire applications directly to a single model API:
 
 ```
 Application
-        │
-        ▼
-     NVS-MCP                 ← this repository (usable alone)
-        │
-        ├── HEXT Adapter     object standard
-        ├── HEKB Adapter     immutable store
-        └── Kernel Adapter   geometry / safety (optional)
-                │
-        Community adapters · Commercial SensOS stack
-```
-
-You do **not** need a live Kernel to try the runtime.
-Examples and tests run offline with mock providers; Kernel/HEKB deepen the
-stack when available.
-
-Docs (Architecture / Tutorial / Examples / FAQ / RFC):
-[`docs/index.md`](docs/index.md) · MkDocs site builds via `.github/workflows/docs.yml`
-(enable GitHub Pages → **GitHub Actions** source once).
-
----
-
-## 5-minute examples
-
-```bash
-pip install -e .
-python examples/hello_runtime.py
-python examples/discover_ports.py
-python examples/build_pipeline.py
-python examples/governance.py
-python examples/plugin_example.py
-python examples/remote_runtime.py
-python examples/checkpoint.py
-python examples/websocket_events.py
-```
-
-| Script | Learns |
-| --- | --- |
-| `hello_runtime.py` | Boot + READY ports |
-| `discover_ports.py` | Discover / inspect / graph |
-| `build_pipeline.py` | Plan → bind → observe → unbind |
-| `governance.py` | CBAC audit + cancel |
-| `plugin_example.py` | Hot-load / unload |
-| `remote_runtime.py` | Remote Registry + invoke_remote |
-| `checkpoint.py` | Session + checkpoint HEXT |
-| `websocket_events.py` | WebSocketBridge (SSE unchanged) |
-
-Guide: [`examples/README.md`](examples/README.md)
-
----
-
-## Design Philosophy
-
-Traditional operating systems expose POSIX system calls.
-
-NVS-MCP exposes runtime layer interfaces (L-Port/L-ABI).
-
-The relationship is analogous:
-
-```
-POSIX
     ↓
-Operating System
-
-L-Port / L-ABI
+API
     ↓
-AI Runtime
+LLM
 ```
 
-The goal is a stable invoke boundary for AI pipelines—so providers
-(OpenAI, Claude, local models, FPGA, …) can be swapped without rewriting
-downstream layers—similar to how POSIX stabilizes the syscall boundary
-across operating systems.
+NVS-MCP inserts a stable runtime between the application and providers:
 
----
+```
+Application
+      ↓
+Runtime
+      ↓
+Layer Providers
+```
 
-## Overview
+LLMs become **interchangeable runtime providers**, alongside other provider types:
 
-NVS-MCP implements a **runtime layer** for AI systems: discovery, negotiation,
-planning, binding, execution orchestration, observation, authorization, and
-governance. Layers are first-class **L-Ports** with an explicit **L-ABI**.
-
-It is used by **SensOS**, but the runtime contracts stand on their own.
-
-### Problems it addresses
-
-| Problem | Approach in NVS-MCP |
+| Provider kind | Examples |
 | --- | --- |
-| Static tool lists that do not describe pipeline stages | **Layer Port (L-Port)** discovery and inspection |
-| Vendor-locked model adapters with incompatible I/O | **L-ABI** — fixed invoke contract, swappable transport |
-| Hardcoded workflows | **Capability Graph** search and dynamic planning |
-| Unbounded agent execution | **Runtime Governance** (budget, quota, cancel, audit) |
-| Role-only access control | **CBAC** (capability tokens, scopes, tenant isolation) |
+| Language models | OpenAI, Claude, Gemini, local heuristics, mocks |
+| Kernels | Geometry / safety engines (via adapter) |
+| Retrieval / stores | Content-addressed knowledge backends (via adapter) |
+| Simulators / sensors | Observation and ingest ports |
+| External tools | Plugins loaded into the Port Registry |
 
-### How this differs from a traditional MCP server
-
-| | Traditional MCP | NVS-MCP |
-| --- | --- | --- |
-| Primary unit | Tool / resource | **L-Port** (runtime layer interface) |
-| Discovery | Tool catalog | **Layer Discovery** + Capability Graph |
-| Compatibility | Ad hoc schemas | **L-ABI** negotiation (ABI, schema, transport, capabilities) |
-| Planning | External / none | **Pipeline Planner** over the graph |
-| Authorization | Often host-level | **CBAC** on plan / bind / cancel |
-| Persistence of plans | Optional | **HEXT `execution_plan`** via HEKB adapter |
-
-Traditional MCP **exposes tools**.  
-NVS-MCP **exposes runtime layers** and orchestrates them under RFC-defined contracts.
-
-NVS-MCP does **not** reimplement HEXT, HEKB, or NVS-Kernel. Those remain external systems reached through adapters.
+The runtime owns discovery, negotiation, planning, binding, governance, and observation. Provider internals stay behind adapters.
 
 ---
 
@@ -152,70 +69,46 @@ NVS-MCP does **not** reimplement HEXT, HEKB, or NVS-Kernel. Those remain externa
 
 ```mermaid
 graph TD
-  A[Application / Agent]
-  B[NVS-MCP Runtime]
-  C[L-Port Runtime]
-  D[HEXT]
-  E[HEKB]
-  F[NVS-Kernel]
-  G[Observation Runtime]
-
-  A --> B
-  B --> C
-  C --> D
-  C --> E
-  C --> F
-  C --> G
+  App[Application / Agent / MCP Client] --> RT[NVS-MCP Runtime]
+  RT --> LP[L-Port Runtime]
+  LP --> REG[Port Registry]
+  LP --> NEG[Negotiation / DLNP]
+  LP --> CG[Capability Graph]
+  LP --> PL[Pipeline Planner]
+  LP --> BIND[Binding / Sessions]
+  LP --> GOV[Governance / CBAC]
+  LP --> DIST[Distributed / Transport]
+  LP --> OBS[Metrics / Observability]
+  LP --> P1[LLM Providers]
+  LP --> P2[HEXT / HEKB Adapters]
+  LP --> P3[Kernel Adapter]
+  LP --> P4[Plugins / Tools]
 ```
 
-ASCII view of the same boundary:
-
-```
-Application / Agent (MCP Client)
-            │
-            ▼
-     ┌──────────────┐
-     │ NVS-MCP      │  discovery · negotiation · planning · binding
-     │ Runtime      │  execution orchestration · observation
-     │              │  CBAC · governance · events
-     └──────┬───────┘
-            │ L-Port / L-ABI
-            ▼
-     ┌──────────────┐
-     │ L-Port       │  Port Registry · Providers · Plugin Loader
-     │ Runtime      │
-     └──────┬───────┘
-            │ adapters (no core reimplementation)
-    ┌───────┼───────┬────────────┐
-    ▼       ▼       ▼            ▼
-  HEXT    HEKB   NVS-Kernel   Observation
- (object) (store) (geometry)   Runtime
-```
-
-| Component | Responsibility | In this repo |
-| --- | --- | --- |
-| **NVS-MCP Runtime** | Layer discovery, L-ABI dispatch, DLNP, CBAC, governance, MCP exposure | Implemented |
-| **HEXT** | Self-describing object standard (`type: port`, `execution_plan`, …) | Via `HEXTAdapter` |
-| **HEKB** | Immutable content-addressed store | Via `HEKBAdapter` |
-| **NVS-Kernel** | Meaning geometry / belief / risk / safety computation | Via `KernelAdapter` (delegated; not implemented here) |
+Docs: [`docs/`](docs/index.md) · Phase 3 architecture: [`docs/phase3/`](docs/phase3/RUNTIME_ARCHITECTURE.md)
 
 ---
 
-## Key Features
+## Features
 
-| Feature | Description | Status |
-| --- | --- | --- |
-| **L-Port / L-ABI** | Ports as HEXT objects; JSON transport for invoke | Implemented |
-| **Dynamic Layer Negotiation (DLNP)** | ABI, schema, transport, capability, version matching | Implemented |
-| **Capability Graph** | DAG of ports (nodes) and compatible L-ABI edges | Implemented |
-| **Pipeline Planner** | Graph search from goal + constraints (no hardcoded routes) | Implemented |
-| **Runtime Governance** | Budget, quota, admission, cancel, audit objects | Implemented |
-| **CBAC** | Capability tokens, scopes, tenant checks, hash-only audit | Implemented (HMAC + Ed25519Signer) |
-| **Event Bus** | Runtime events with SSE + WebSocket bridges | Implemented |
-| **Distributed Runtime** | RemoteRegistry, global planner, invoke_remote, sessions, checkpoints | Implemented (transport-first; InMemoryTransport) |
-| **Metrics / Observability** | RuntimeMetrics + RFC-0204 draft query store | Implemented |
-| **Adapter Architecture** | HEXT / HEKB / Kernel / Observation boundaries | Implemented |
-| **Plugin Loader** | Hot load / unload of L-Port plugins | Implemented |
+| Feature | Status |
+| --- | --- |
+| L-Port Runtime | Implemented |
+| Dynamic Layer Negotiation (DLNP) | Implemented |
+| Capability Graph (local + remote) | Implemented |
+| Pipeline Planner (local / remote / hybrid) | Implemented |
+| Runtime Sessions (pause / resume / cancel) | Implemented |
+| Checkpoints (HEXT via HEKBAdapter) | Implemented |
+| Remote Runtime Registry | Implemented |
+| Distributed Runtime Foundation | Implemented (transport-first; in-memory transport for tests) |
+| Event Bus (SSE) | Implemented |
+| WebSocket Bridge | Implemented |
+| Runtime Governance | Implemented |
+| Capability-Based Access Control (CBAC) | Implemented (HMAC + Ed25519Signer) |
+| Runtime Metrics | Implemented |
+| Observability (RFC-0204 draft) | Implemented (in-process query store) |
+| Ed25519 Signatures | Implemented |
+| Production mesh (QUIC / gRPC) | Planned (Phase 4) |
 
 ---
 
@@ -224,31 +117,29 @@ Application / Agent (MCP Client)
 ```
 nvs-mcp/
 ├── src/nvs_mcp/
-│   ├── runtime/        # Composition root, orchestrator, bootstrap
-│   ├── ports/          # L-Port HEXT models and status
-│   ├── registry/       # Port Registry
-│   ├── abi/            # L-ABI packet, JSON transport, dispatcher
-│   ├── providers/      # LayerProvider interface + DI factory
-│   ├── adapters/       # HEXT / HEKB / Kernel / Observation adapters
-│   ├── negotiation/    # negotiate_ports engine
+│   ├── runtime/        # Composition root, bootstrap, config
+│   ├── registry/       # Local Port Registry
+│   ├── abi/            # L-ABI dispatch / JSON transport
+│   ├── negotiation/    # DLNP
 │   ├── graph/          # Capability Graph
-│   ├── planning/       # plan_pipeline
-│   ├── binding/        # bind_pipeline / unbind_pipeline
-│   ├── observation/    # observe_pipeline
-│   ├── events/         # EventBus + SSE bridge
-│   ├── auth/           # CBAC tokens, engine, middleware
-│   ├── governance/     # Budget, quota, execution_plan audit
-│   ├── plugins/        # Dynamic plugin loader
-│   ├── distributed/    # RemotePort / proxy / remote registry / transport I/F
-│   ├── mcp/            # MCP server (stdio) and tools
-│   └── http/           # SSE streaming helpers
-├── schemas/            # L-Port JSON schema
-├── tests/              # Deterministic unit tests
-├── examples/           # 5-minute offline demos
-├── docs/               # Architecture notes and Phase 2 design docs
-├── .github/workflows/  # CI (tests, ruff, coverage)
-├── Dockerfile
-├── docker-compose.yml
+│   ├── planning/       # Pipeline Planner
+│   ├── binding/        # Pipeline bind / unbind
+│   ├── session/        # Runtime sessions
+│   ├── checkpoint/     # CheckpointManager
+│   ├── governance/     # Budget, quota, cancel
+│   ├── auth/           # CBAC, HMAC + Ed25519 signers
+│   ├── distributed/    # Remote registry, transport, proxies
+│   ├── events/         # EventBus, SSE, WebSocket
+│   ├── metrics/        # RuntimeMetrics
+│   ├── observability/  # RFC-0204 draft store
+│   ├── providers/      # Interchangeable L2 providers
+│   ├── adapters/       # HEXT / HEKB / Kernel / Observation
+│   ├── plugins/        # Hot load / unload
+│   └── mcp/            # MCP stdio server + tools
+├── examples/           # Offline 5-minute demos
+├── docs/               # Architecture, tutorial, Phase 2/3 notes
+├── tests/              # Deterministic offline tests
+├── config.example.yaml # Production bootstrap example
 └── pyproject.toml
 ```
 
@@ -256,314 +147,171 @@ nvs-mcp/
 
 ## Quick Start
 
-Requirements: **Python 3.12+**
-
-### Install
+Requires Python 3.12+.
 
 ```bash
-git clone git@github.com:GemminAI/nvs-mcp.git
+git clone https://github.com/GemminAI/nvs-mcp.git
 cd nvs-mcp
-
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
-
 pip install -e ".[dev]"
-```
 
-### Test
-
-```bash
 pytest
-# with coverage:
-pytest --cov=nvs_mcp --cov-report=term
 ```
 
-Tests are deterministic: fixed clock, mock providers, no live LLM or network dependencies.
-
-### Run the MCP runtime (stdio)
+Examples (offline; no API keys required):
 
 ```bash
-python -m nvs_mcp
-# or
-nvs-mcp
+python examples/hello_runtime.py
+python examples/discover_ports.py
+python examples/build_pipeline.py
+python examples/governance.py
+python examples/remote_runtime.py
+python examples/checkpoint.py
+python examples/websocket_events.py
 ```
 
-### Docker
-
-```bash
-docker compose up --build
-```
-
-The default compose service boots the runtime and prints Layer Discovery output. For interactive MCP stdio:
-
-```bash
-docker compose run --rm nvs-mcp-stdio
-```
+See [`examples/README.md`](examples/README.md).
 
 ---
 
-## Example
+## Example Flow
 
-Python API (same surface as MCP tools):
+```
+discover_ports()
+        ↓
+   plan_pipeline()
+        ↓
+   bind_pipeline()
+        ↓
+   invoke_port() / invoke_remote()
+        ↓
+  observe_pipeline()
+        ↓
+  save_checkpoint() / restore_checkpoint()
+```
+
+Minimal Python sketch:
 
 ```python
 from nvs_mcp.runtime import build_runtime
-from nvs_mcp.auth import issue_root_token
-from nvs_mcp.auth.tokens import ResourceLimits
 
-runtime = build_runtime(clock=lambda: 1_774_528_000)
+rt = build_runtime()
+print(rt.discover_ports())
 
-# 1) Layer Discovery
-print(runtime.discover_ports())
-# {"available_ports":[{"port_id":"L2_Mock","layer":"L2","status":"READY"}, ...]}
-
-# 2) Issue a capability token (reference HMAC signer — for local/dev)
-token = issue_root_token(
-    signer=runtime.signer,
-    tenant_id="tenant_demo",
-    agent_id="agent_planner",
-    scopes=[
-        "scope:L0_read", "scope:L1_read", "scope:L2_execute",
-        "scope:L3_write", "scope:L4_execute", "scope:pipeline_manage",
-    ],
-    ttl_expires_at=1_774_528_000 + 3600,
-    nonce="demo-nonce",
-    resource_limits=ResourceLimits(max_cost_units=500, max_concurrency=10),
-)
-
-# 3) Plan a pipeline by searching the Capability Graph
-plan = runtime.plan_pipeline({
-    "agent_capability_token": token,
-    "goal": "INGEST_OBSERVE_ANNOTATE_AND_GEOMETRY",
-    "input_type": "L0_RawStream",
-    "target_outputs": ["L3_HEXTObject", "L4_GeometricState"],
-    "optimization_preference": "LOW_LATENCY",
-    "constraints": {"max_latency_ms": 200, "require_immutable_store": True},
+plan = rt.plan_pipeline({
+    "goal": "extract semantic features",
+    "input_type": "L1_ObservationObject",
+    "target_outputs": ["L2_SemanticFeature"],
 })
-assert plan["executable"]
-
-# 4) Bind → observe → unbind
-bound = runtime.bind_pipeline({
-    "agent_capability_token": token,
-    "plan_id": plan["plan_id"],
-    "execution_mode": "STREAMING",
-})
-print(runtime.observe_pipeline({"pipeline_id": bound["pipeline_id"]}))
-runtime.unbind_pipeline({
-    "agent_capability_token": token,
-    "pipeline_id": bound["pipeline_id"],
-    "reason": "TASK_COMPLETED",
-})
+print(plan["plan_id"], plan.get("placement"))
 ```
 
-MCP tools exposed today:
+MCP exposure is available via `nvs-mcp` (stdio). Tools include discovery, plan/bind/observe/cancel, remote registry, checkpoints, and metrics.
 
-| Tool | Role |
+---
+
+## Runtime Architecture
+
+```
+Application / Agent
+        │
+        ▼
+   NVS-MCP Runtime
+        │
+        ▼
+   L-Port Runtime
+        │
+        ▼
+     Providers
+  (LLM · store · kernel · plugin · remote)
+```
+
+Providers are interchangeable behind the same port contracts. Swapping `L2_Mock` for `L2_OpenAI`, or a local port for a remote port discovered through the Remote Registry, does not change the application-facing orchestration APIs.
+
+Kernel geometry, HEKB storage internals, and HEXT core libraries are **not** implemented in this repository. They appear only through adapters when present; offline demos use mocks and deferred adapter modes.
+
+---
+
+## Relationship to SensOS
+
+**NVS-MCP is an independent open-source runtime.** It can be used on its own for discovery, negotiation, planning, binding, governance, sessions, and transport-backed remote invoke.
+
+**SensOS** is one platform architecture that *uses* this runtime model. Adopting NVS-MCP does **not** require adopting SensOS.
+
+Companion projects (optional, separate repositories):
+
+| Project | Role relative to NVS-MCP |
 | --- | --- |
-| `discover_ports` | List registered L-Ports |
-| `inspect_port` | Return HEXT Port Object |
-| `invoke_port` | Invoke via L-ABI |
-| `health_check` | Registry / adapter health |
-| `negotiate_ports` | Pairwise compatibility negotiation |
-| `get_capability_graph` | Capability DAG |
-| `plan_pipeline` | Build `execution_plan` |
-| `bind_pipeline` / `unbind_pipeline` | Pipeline lifecycle |
-| `observe_pipeline` | Latency / health / port state |
-| `cancel_pipeline` | CBAC-checked cancellation |
+| **HEXT** | Object standard — projected via `HEXTAdapter` |
+| **HEKB** | Immutable content store — via `HEKBAdapter` |
+| **NVS-Kernel** | Geometry / safety computation — via `KernelAdapter` |
 
-Also see [`examples/invoke_mock_port.py`](examples/invoke_mock_port.py).
+Community adapters and commercial SensOS deployments can both sit under the same runtime contracts.
 
 ---
 
-## Runtime Flow
+## RFC Status
 
-```
-Goal + Constraints + Capability Token
-              │
-              ▼
-         Pipeline Planner
-         (search Capability Graph)
-              │
-              ▼
-         Negotiation / CBAC
-         (ABI · schema · scopes · budget)
-              │
-              ▼
-         Binding
-         (pipeline handle · runtime context)
-              │
-              ▼
-         Execution
-         (L-ABI invoke · providers · adapters)
-              │
-              ▼
-         Observation + Events
-         (metrics · SSE event bus)
-```
-
-Governance may cancel execution and persist a `partial_execution_outcome` object through the HEKB adapter. Raw capability secrets are never stored; only token hashes appear on audit objects.
-
----
-
-## RFCs
-
-| RFC | Title | Role in NVS-MCP |
+| RFC | Topic | Status in v0.3.0 |
 | --- | --- | --- |
-| **RFC-NVS-0199** | Capability & Authorization Model (CBAC) | Tokens, scopes, tenant isolation, audit hash rules |
-| **RFC-NVS-0200** | Model Context Protocol & Layer Port (L-Port) ABI | Port object, L-ABI, MCP tool surface |
-| **RFC-NVS-0201** | Dynamic Layer Negotiation Protocol (DLNP) | Negotiate, plan, bind, observe, events |
-| **RFC-NVS-0202** | Runtime Governance | Budgets, quota, cancel, `execution_plan` audit |
-| **RFC-NVS-0203** | Distributed Runtime Protocol | Remote port / proxy / transport abstractions |
+| RFC-NVS-0199 | CBAC | Implemented (HMAC + Ed25519Signer) |
+| RFC-NVS-0200 | L-Port / L-ABI | Implemented |
+| RFC-NVS-0201 | DLNP + events | Implemented (SSE + WebSocketBridge) |
+| RFC-NVS-0202 | Governance | Implemented |
+| RFC-NVS-0203 | Distributed Runtime | Implemented (transport-first foundation) |
+| RFC-NVS-0204 | Observability | Draft implemented (in-process) |
 
-Design intent is also described in *NVS Architecture vs Industry Standards*
-(POSIX paradigm for AI runtimes). NVS-MCP implements the **runtime** side of
-that architecture; it does not replace HEXT, HEKB, or NVS-Kernel.
+Details: [`docs/phase3/RFC_COMPLIANCE.md`](docs/phase3/RFC_COMPLIANCE.md)
 
 ---
 
 ## Current Status
 
-**Reference Runtime** · Version **1.1.0**
-
-| | |
+| Item | Value |
 | --- | --- |
-| Architecture | ✔ Stable |
-| RFC-NVS-0199 (CBAC) | ✔ HMAC + Ed25519Signer (DI) |
-| RFC-NVS-0200 (L-Port / L-ABI) | ✔ Implemented |
-| RFC-NVS-0201 (DLNP) | ✔ SSE + WebSocketBridge |
-| RFC-NVS-0202 (Governance) | ✔ Implemented |
-| RFC-NVS-0203 (Distributed) | ✔ Remote registry / global plan / invoke_remote / sessions / checkpoints |
-| RFC-NVS-0204 (Observability draft) | ✔ Queryable histories + metrics |
-| Phase 1 + Phase 2 + Phase 3 | ✔ Complete (v0.3.0 foundation) |
-| Production mesh transports | ⚠ Phase 4 |
-| Multi-node mesh execution | 🚧 Not implemented |
+| **Current release** | **[v0.3.0](https://github.com/GemminAI/nvs-mcp/releases/tag/v0.3.0) — Production Runtime Foundation** |
+| Tests | 59 passed |
+| Coverage | 86.59% |
+| Mode | Deterministic, offline, fixed clock |
+| Maturity | Reference implementation — not a production distributed mesh |
 
-### What works today
+What v0.3.0 includes: full Phase 1–3 runtime foundation (L-Port, DLNP, graph, planner, governance, CBAC, remote registry, sessions, checkpoints, metrics, observability, config bootstrap).
 
-- Port Registry, Layer Discovery, inspect, invoke
-- JSON L-ABI transport and dispatcher
-- Provider DI (`Mock`, `Local`, API-backed providers with offline stubs)
-- Adapters for HEXT / HEKB / Kernel / Observation (delegation; offline fallbacks for tests)
-- DLNP: negotiate, Capability Graph, planner, bind/unbind, observe
-- CBAC reference engine (suitable for tests/dev)
-- Governance: execution plan HEXT, quota, cancel, partial outcomes
-- Plugin hot load/unload
-- Event bus + SSE bridge
-- MCP stdio server and Docker compose bootstrap
-- Deterministic test suite
-
-### What is not done yet
-
-- WebSocket event transport
-- FlatBuffers / gRPC / C-ABI L-ABI transports
-- Production Ed25519 + KMS node certificates
-- Process / cgroup / WASM isolation hooks
-- Live compose profile for external HEKB daemon, Observation Runtime, and Kernel
-- Full QUIC/gRPC multi-node runtime mesh
-- Hardware enclave attestation (SGX/SEV)
-
-### Explicitly out of scope for this repository
-
-| Concern | Owner |
-| --- | --- |
-| HEXT normative engine / XSD ownership | HEXT project |
-| HEKB content store / hashing core | HEKB project |
-| Geometry, curvature, risk, EMA, safety control | **NVS-Kernel** (delegated) |
-
-Distributed packages in this repo provide **interfaces and in-process test doubles**.
-They are **not** a production multi-node runtime.
-
----
-
-## Design Principles
-
-1. **Interface First** — Ports, providers, transports, and distributed I/O are defined as contracts before implementations.
-2. **Runtime before Model** — Orchestration and ABI stability matter more than any single LLM vendor.
-3. **HEXT as Universal Object** — Ports and execution plans are HEXT-shaped objects, not ad hoc JSON bags.
-4. **Deterministic Runtime** — Tests and governance paths avoid non-deterministic external calls by default.
-5. **Dependency Injection** — Composition root (`build_runtime` / `SensOSRuntime`); no module-level runtime singleton.
-6. **Adapter Pattern** — External systems are never rewritten inside the runtime core.
-7. **Separation of Concerns** — Registry, negotiation, planning, binding, execution, observation, governance, authorization, and transport are distinct packages.
-
----
-
-## Relationship to Existing Technologies
-
-| Technology | Typical role | Relation to NVS-MCP |
-| --- | --- | --- |
-| **Anthropic MCP** | Tool/resource protocol for agents | NVS-MCP **uses MCP as an exposure surface** and extends discovery from tools to **layers** |
-| **ROS2** | Robotics nodes/topics | Similar discovery spirit; different domain and contracts |
-| **Apache Beam** | Distributed data transforms | Complementary; can appear as providers behind L-Ports |
-| **LangGraph** | LLM workflow graphs | Application-level graphs; NVS-MCP plans over a **runtime Capability Graph** |
-| **POSIX** | OS syscall ABI | Analogy for L-Port/L-ABI as a common execution interface for AI runtimes |
-
-NVS-MCP is a **runtime orchestration layer**. It is not a drop-in replacement for MCP, ROS2, Beam, or LangGraph; those systems can integrate as providers or clients.
-
----
-
-## Contributing
-
-Contributions should be **RFC-driven**: behavior changes that affect contracts belong with an RFC revision or an explicit design note under `docs/`.
-
-### Expectations
-
-- Prefer small, reviewable PRs
-- Keep adapters thin; do not import Kernel/HEKB logic into the core
-- Add deterministic tests for negotiation, planning, CBAC, governance, and plugins
-- Do not add network-hard dependencies to unit tests
-- Follow existing package boundaries (Interface First, DI)
-
-### Local checks
-
-```bash
-pytest
-ruff check src tests
-```
-
-Coding style: Python 3.12+, type hints, Ruff line length 100 (see `pyproject.toml`).
+What it does **not** include: production QUIC/gRPC mesh, remote attestation hardware levels, or distributed checkpoint synchronization across a live cluster.
 
 ---
 
 ## Roadmap
 
-| Phase | Focus | Status |
-| --- | --- | --- |
-| **Phase 1** | L-Port Registry, discover/inspect/invoke, adapters, MCP stdio, Docker | Done |
-| **Phase 2** | DLNP, Capability Graph, CBAC, governance, plugins, event bus, distributed foundations | Done |
-| **Phase 3** | Remote Registry, global planner, invoke_remote, sessions, checkpoints, WebSocket, Ed25519, metrics, observability, config bootstrap | Done (v0.3.0 foundation) |
-| **Phase 4** | Production QUIC/gRPC mesh, isolation hooks, attestation levels, durable topology | Future |
+Future work (no dates promised):
 
-Milestones are scoped to this runtime repository. Kernel geometry and HEKB storage remain separate projects.
-See [`docs/phase3/`](docs/phase3/RUNTIME_ARCHITECTURE.md).
+- Production transports (QUIC, gRPC) behind `DistributedTransport`
+- Runtime clustering / distributed mesh
+- Distributed checkpoint synchronization
+- Remote attestation levels
+- Stronger execution isolation
+- Deeper optional Kernel / HEKB integrations
+
+See [`docs/phase3/TODO_PHASE4.md`](docs/phase3/TODO_PHASE4.md).
+
+---
+
+## Contributing
+
+Issues, RFC discussion, and pull requests are welcome.
+
+1. Open an issue for bugs or design questions.
+2. Keep changes focused; preserve public API compatibility unless discussed.
+3. Tests must remain deterministic and offline (no live external APIs in CI).
+4. Run `pytest` and `ruff check src tests` before submitting.
 
 ---
 
 ## License
 
-Licensed under the **Apache License 2.0** (see `pyproject.toml` / repository `LICENSE` when published).
+Licensed under the **Apache License 2.0**. See [`LICENSE`](LICENSE).
 
 ---
 
-## Acknowledgements
-
-- **SensOS** — AI runtime operating-system architecture that uses NVS-MCP
-- **HEXT** — universal object standard
-- **HEKB** — immutable content-addressed store
-- **NVS-Kernel** — meaning physics / safety computation engine
-- **RFC-NVS-0199 … 0203** — CBAC, L-Port/L-ABI, DLNP, Governance, Distributed Runtime
-
----
-
-## Further Reading
-
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- [`docs/L-PORT.md`](docs/L-PORT.md)
-- [`docs/L-ABI.md`](docs/L-ABI.md)
-- [`docs/phase2/`](docs/phase2/) — Phase 2 diagrams and compliance checklist
-- [`docs/phase3/`](docs/phase3/RUNTIME_ARCHITECTURE.md) — Distributed runtime, sessions, checkpoints, metrics
-
----
-
-NVS-MCP aims to provide a reusable runtime substrate
-for AI systems in the same way POSIX provides a common
-execution interface for operating systems.
+NVS-MCP is the reference runtime implementation for layer-oriented AI systems. It provides a stable execution substrate that enables independent providers—including LLMs, knowledge systems, and future semantic kernels—to interoperate through a common runtime architecture.
