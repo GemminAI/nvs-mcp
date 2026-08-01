@@ -44,6 +44,9 @@ nav:
   - Examples: guide/examples.md
   - Architecture: guide/architecture.md
   - RFC Index: rfc.md
+  - Traceability: TRACEABILITY.md
+  - Alignment: ALIGNMENT.md
+  - Semantic Extension: SEMANTIC_EXTENSION.md
   - FAQ: faq.md
   - Reference:
       - L-Port: L-PORT.md

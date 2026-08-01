@@ -1,10 +1,11 @@
-"""MCP tool handlers for RFC-NVS-0200 / 0201 / 0202 / 0203."""
+"""MCP tool handlers for RFC-NVS-0200 / 0201 / 0202 / 0203 and RFC-MCP-001."""
 
 from __future__ import annotations
 
 from typing import Any
 
 from nvs_mcp.auth.cbac import AuthorizationError
+from nvs_mcp.mcp.semantic import SEMANTIC_TOOL_HANDLERS
 from nvs_mcp.runtime.composition import SensOSRuntime
 
 
@@ -25,7 +26,7 @@ async def invoke_port(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict
     if not port_id:
         raise ValueError("port_id is required")
     if not isinstance(payload, dict):
-        raise ValueError("payload must be an object")
+        raise TypeError("payload must be an object")
     result = await runtime.invoke_port(str(port_id), payload)
     return result.model_dump(mode="json")
 
@@ -39,7 +40,9 @@ async def negotiate_ports(runtime: SensOSRuntime, arguments: dict[str, Any]) -> 
     return runtime.negotiate_ports(arguments)
 
 
-async def get_capability_graph(runtime: SensOSRuntime, _arguments: dict[str, Any]) -> dict[str, Any]:
+async def get_capability_graph(
+    runtime: SensOSRuntime, _arguments: dict[str, Any]
+) -> dict[str, Any]:
     return runtime.get_capability_graph()
 
 
@@ -87,10 +90,8 @@ async def invoke_remote(runtime: SensOSRuntime, arguments: dict[str, Any]) -> di
     if not port_id:
         raise ValueError("port_id is required")
     if not isinstance(payload, dict):
-        raise ValueError("payload must be an object")
-    return await runtime.invoke_remote(
-        str(port_id), payload, budget=arguments.get("budget")
-    )
+        raise TypeError("payload must be an object")
+    return await runtime.invoke_remote(str(port_id), payload, budget=arguments.get("budget"))
 
 
 async def save_checkpoint(runtime: SensOSRuntime, arguments: dict[str, Any]) -> dict[str, Any]:
@@ -133,6 +134,7 @@ TOOL_HANDLERS = {
     "restore_checkpoint": restore_checkpoint,
     "runtime_metrics": runtime_metrics,
     "query_observability": query_observability,
+    **SEMANTIC_TOOL_HANDLERS,
 }
 
 

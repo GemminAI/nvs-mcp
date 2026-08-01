@@ -203,7 +203,9 @@ class SensOSRuntime:
         self.metrics.record_cancellation()
         if request.get("session_id"):
             try:
-                self.sessions.cancel(request["session_id"], reason=request.get("reason", "CANCELLED"))
+                self.sessions.cancel(
+                    request["session_id"], reason=request.get("reason", "CANCELLED")
+                )
             except KeyError:
                 pass
         self.events.publish(
@@ -267,8 +269,7 @@ class SensOSRuntime:
         ports = None
         if ports_raw is not None:
             ports = [
-                p if isinstance(p, RemotePort) else RemotePort.model_validate(p)
-                for p in ports_raw
+                p if isinstance(p, RemotePort) else RemotePort.model_validate(p) for p in ports_raw
             ]
         now = int(request.get("now_ns") or self.clock())
         ok = self.remote_registry.heartbeat(
@@ -365,9 +366,7 @@ class SensOSRuntime:
     def list_checkpoints(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
         request = request or {}
         return {
-            "checkpoints": self.checkpoints.list_checkpoints(
-                session_id=request.get("session_id")
-            )
+            "checkpoints": self.checkpoints.list_checkpoints(session_id=request.get("session_id"))
         }
 
     def runtime_metrics(self) -> dict[str, Any]:
@@ -390,9 +389,196 @@ class SensOSRuntime:
             return {"pipelines": self.observability.pipeline_history()}
         if kind == "topology":
             return {"topology": self.observability.topology_history()}
+        return {"statistics": self.observability.runtime_statistics(self.metrics.snapshot())}
+
+    # --- RFC-MCP-001 SensOS Semantic Extension (thin wrappers) ---
+
+    def hekb_query(self, request: dict[str, Any]) -> dict[str, Any]:
+        hekb = self._require_hekb()
+        return hekb.query(
+            query=str(request.get("query") or ""),
+            limit=int(request.get("limit") or 20),
+            filters=request.get("filters") if isinstance(request.get("filters"), dict) else None,
+        )
+
+    def hekb_causal_graph(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
+        request = request or {}
+        hekb = self._require_hekb()
+        return hekb.causal_graph(
+            root_id=str(request["root_id"]) if request.get("root_id") else None,
+            depth=int(request.get("depth") or 2),
+        )
+
+    def hekb_context_project(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
+        request = request or {}
+        hekb = self._require_hekb()
+        object_ids = request.get("object_ids")
+        if object_ids is not None and not isinstance(object_ids, list):
+            raise ValueError("object_ids must be an array")
+        return hekb.context_project(
+            query=str(request["query"]) if request.get("query") is not None else None,
+            object_ids=[str(x) for x in object_ids] if object_ids else None,
+            limit=int(request.get("limit") or 10),
+        )
+
+    def cal_negotiate(self, request: dict[str, Any]) -> dict[str, Any]:
+        """RFC-MCP-001 cal.negotiate — wraps DLNP negotiate_ports."""
+        payload = dict(request)
+        context = payload.get("context") if isinstance(payload.get("context"), dict) else {}
+        if "source_port_id" not in payload:
+            payload["source_port_id"] = context.get("source_port_id", "L1_Observation")
+        if "target_port_id" not in payload:
+            payload["target_port_id"] = context.get("target_port_id", "L2_Mock")
+        result = self.negotiate_ports(payload)
+        result = dict(result)
+        result["semantic_tool"] = "cal.negotiate"
+        if request.get("intent") is not None:
+            result["intent"] = request.get("intent")
+        if context:
+            result["context"] = context
+        return result
+
+    def cal_get_descriptor(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
+        """RFC-MCP-001 cal.get_descriptor — Self-HEXT descriptor from registry/graph."""
+        request = request or {}
+        port_id = request.get("port_id")
+        graph = self.get_capability_graph()
+        if port_id:
+            descriptor = self.inspect_port(str(port_id))
+            return {
+                "semantic_tool": "cal.get_descriptor",
+                "type": "SelfHEXTDescriptor",
+                "port_id": str(port_id),
+                "descriptor": descriptor,
+                "capability_graph": {
+                    "node_count": graph.get("node_count"),
+                    "edge_count": graph.get("edge_count"),
+                },
+            }
+        ports = self.discover_ports().get("available_ports") or []
         return {
-            "statistics": self.observability.runtime_statistics(self.metrics.snapshot())
+            "semantic_tool": "cal.get_descriptor",
+            "type": "SelfHEXTDescriptor",
+            "runtime": "nvs-mcp",
+            "ports": ports,
+            "capability_graph": graph,
+            "health": self.health_check(),
         }
+
+    async def hext_observe(self, request: dict[str, Any]) -> dict[str, Any]:
+        """RFC-MCP-001 hext.observe — Observation ABI via adapter (no new engine)."""
+        raw = request.get("raw_data")
+        if raw is None:
+            raw = request.get("text")
+        if raw is None:
+            raw = request.get("input")
+        if raw is None:
+            raise ValueError("raw_data, text, or input is required")
+        payload = {
+            "raw_data": raw,
+            "source": request.get("source", "mcp:hext.observe"),
+            "context": request.get("context") if isinstance(request.get("context"), dict) else {},
+        }
+        observation = await self.orchestrator.observation.observe(payload)
+        self.observability.record_event(
+            "hext.observe",
+            {"source": payload["source"], "type": observation.get("type")},
+        )
+        return {
+            "semantic_tool": "hext.observe",
+            "observation": observation,
+            "adapter": self.orchestrator.observation.backend,
+        }
+
+    def runtime_audit(self, request: dict[str, Any] | None = None) -> dict[str, Any]:
+        """RFC-MCP-001 runtime.audit — deterministic audit trail from observability."""
+        request = request or {}
+        timeline = self.observability.execution_timeline(
+            session_id=request.get("session_id"),
+            pipeline_id=request.get("pipeline_id"),
+            limit=int(request.get("limit") or 200),
+        )
+        experience_id = request.get("experience_id") or request.get("id")
+        if experience_id:
+            timeline = [
+                e
+                for e in timeline
+                if experience_id
+                in {
+                    e.get("id"),
+                    e.get("experience_id"),
+                    e.get("session_id"),
+                    e.get("pipeline_id"),
+                }
+            ]
+        latest = timeline[-1] if timeline else None
+        return {
+            "semantic_tool": "runtime.audit",
+            "experience_id": experience_id,
+            "latest": latest,
+            "trail": timeline,
+            "count": len(timeline),
+            "statistics": self.observability.runtime_statistics(self.metrics.snapshot()),
+        }
+
+    async def runtime_execute(self, request: dict[str, Any]) -> dict[str, Any]:
+        """RFC-MCP-001 runtime.execute — Kernel reflex dispatch, or port invoke reuse."""
+        bytecode = request.get("bytecode")
+        if bytecode is None:
+            bytecode = request.get("reflex")
+        if bytecode is not None:
+            context = request.get("context") if isinstance(request.get("context"), dict) else {}
+            result = await self.orchestrator.kernel.execute_reflex(bytecode, context=context)
+            self.observability.record_event(
+                "runtime.execute",
+                {"mode": "reflex", "status": result.get("status")},
+            )
+            return result
+
+        port_id = request.get("port_id")
+        payload = request.get("payload")
+        if not port_id:
+            raise ValueError("bytecode/reflex or port_id is required")
+        if not isinstance(payload, dict):
+            raise TypeError("payload must be an object when using port_id execution")
+        invoke = await self.invoke_port(str(port_id), payload)
+        dumped = invoke.model_dump(mode="json")
+        self.observability.record_event(
+            "runtime.execute",
+            {"mode": "port", "port_id": str(port_id), "status": dumped.get("status")},
+        )
+        return {
+            "semantic_tool": "runtime.execute",
+            "mode": "port",
+            "port_id": str(port_id),
+            "result": dumped,
+        }
+
+    def read_semantic_resource(self, uri: str) -> dict[str, Any]:
+        """RFC-MCP-001 §5 MCP Resource bodies (upstream Resource protocol)."""
+        key = uri.rstrip("/")
+        if key == "hekb://context/current":
+            return self.hekb_context_project({"limit": 20})
+        if key == "hekb://causal/graph":
+            return self.hekb_causal_graph({"depth": 2})
+        if key == "hekb://world/state":
+            return self._require_hekb().world_state()
+        if key == "cal://descriptor/self":
+            return self.cal_get_descriptor({})
+        if key == "runtime://audit/latest":
+            audit = self.runtime_audit({"limit": 50})
+            return {
+                "uri": key,
+                "latest": audit.get("latest"),
+                "count": audit.get("count"),
+                "statistics": audit.get("statistics"),
+            }
+        raise KeyError(f"Unknown semantic resource: {uri}")
+
+    def _require_hekb(self) -> HEKBAdapter:
+        if self.hekb is None:
+            self.hekb = HEKBAdapter()
+        return self.hekb
 
 
 def build_sensos_runtime(

@@ -9,8 +9,10 @@ from typing import Any
 
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
-from mcp.types import TextContent, Tool
+from mcp.types import Resource, TextContent, Tool
+from pydantic import AnyUrl
 
+from nvs_mcp.mcp.semantic import semantic_resource_list, semantic_tools
 from nvs_mcp.mcp.tools import TOOL_HANDLERS, tool_error
 from nvs_mcp.runtime.bootstrap import build_runtime
 from nvs_mcp.runtime.composition import SensOSRuntime
@@ -245,6 +247,7 @@ def create_mcp_server(runtime: SensOSRuntime) -> Server:
                     },
                 },
             ),
+            *semantic_tools(),
         ]
 
     @server.call_tool()
@@ -261,6 +264,18 @@ def create_mcp_server(runtime: SensOSRuntime) -> Server:
                 result = tool_error(exc)
                 result["tool"] = name
         return [TextContent(type="text", text=json.dumps(result, default=str))]
+
+    @server.list_resources()
+    async def list_resources() -> list[Resource]:
+        return semantic_resource_list()
+
+    @server.read_resource()
+    async def read_resource(uri: AnyUrl) -> str:
+        try:
+            body = runtime.read_semantic_resource(str(uri))
+        except KeyError as exc:
+            raise ValueError(str(exc)) from exc
+        return json.dumps(body, default=str)
 
     return server
 

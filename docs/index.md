@@ -26,7 +26,10 @@ Examples run offline with mock providers.
 | [Tutorial](tutorial.md) | 5-minute path from install to a bound pipeline |
 | [Examples](guide/examples.md) | Script catalog under `examples/` |
 | [Architecture](guide/architecture.md) | Boundaries, layers, adapters |
-| [RFC Index](rfc.md) | RFC-0199 … 0203 mapping |
+| [RFC Index](rfc.md) | Canonical RFCs + local 0199 … 0204 contracts |
+| [Traceability](TRACEABILITY.md) | RFC ↔ module ↔ API ↔ experiment ↔ validation |
+| [Alignment](ALIGNMENT.md) | Architecture alignment summary |
+| [Semantic Extension](SEMANTIC_EXTENSION.md) | RFC-MCP-001 tools/resources deliverable |
 | [FAQ](faq.md) | Common questions |
 
 ## Repository entry points
